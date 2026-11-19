@@ -1,111 +1,119 @@
-# Noticewise — Campus Placement Notice & ATS Resume Analyzer
+# Noticewise — Campus Placement Notice & ATS Resume Matcher
 
-> A full-stack Spring Boot platform engineered for campus recruitment drives (e.g., Superset). It parses unstructured job descriptions, verifies college portal eligibility cutoffs, and runs an ATS keyword audit on student resumes to predict shortlist probability.
+A full-stack Java & Spring Boot web application built to streamline campus placement screening. It extracts eligibility cutoffs from messy job listings (PDFs and portal text), verifies portal criteria, and audits student resumes against job descriptions to predict shortlist probability.
 
----
-
-## 🌟 Key Features
-
-1. **Multi-Source Job Opportunity Ingestion**
-   * **PDF Notices:** Extracts text streams page-by-page using Apache PDFBox.
-   * **Superset Paste & Auto-Extraction:** Paste raw text directly from college recruitment portals. Automatically extracts company name, role title, eligible degrees, graduation year, CGPA/percentage cutoffs, backlog limits, and 35+ technical skills using targeted regular expressions.
-   * **Instant Form Reactive Sync:** Real-time debounced parsing and input auto-population with zero latency.
-
-2. **Two-Stage Placement Screening Engine**
-   * **Stage 1 (Hard Portal Filters):** Evaluates binary pass/fail criteria (Degree match, Batch Year, Minimum % or CGPA cutoff, Active Backlogs limit). Missing criteria are intelligently handled as *Open Eligibility*.
-   * **Stage 2 (ATS Resume Keyword Matcher):** Analyzes uploaded student resume PDFs against the job description to calculate ATS keyword match percentage, identify technical skill gaps, and predict shortlist probability (High, Moderate, Low).
-   * **Tech Stack Shift Alerts:** Warns students when their resume profile doesn't align with the employer's core stack (e.g. AI/ML role with only Web Dev projects, or Java backend opening with Python projects).
-
-3. **Persistent Profile & Drive History**
-   * **Relational Database (Spring Data JPA + Embedded H2):** Automatically saves student profile details and records every analyzed company drive with status, timestamp, and preparation skill gaps.
-   * **Resume Memory:** Active resume remains safely cached locally and in the database, avoiding redundant re-uploads.
-
-4. **Modern Responsive UI**
-   * Glassmorphic "Placement Copilot" HUD dashboard with an animated SVG readiness ring.
-   * Instant Dark/Light mode toggle with localized preference persistence.
+**Author:** Sathwik G (MCA Student, BMS College of Engineering, Bengaluru)  
+**Tech Stack:** Java 17, Spring Boot 3.4.3, Spring Data JPA, H2 Database, Apache PDFBox, Vanilla JS, CSS3, HTML5
 
 ---
 
-## 🏗️ Architecture
+## 📌 Why I Built This (The Real Problem)
+
+During campus recruitment drives at my college (managed via **Superset** and company email notices), my batchmates and I faced two major problems:
+
+1. **Messy & Unstructured Notices:** Company job descriptions are often long, unstructured text walls or non-standard PDFs. Finding the exact batch year, degree restrictions, CGPA cutoffs, and active backlog rules takes unnecessary time.
+2. **Blind Resume Submissions:** Portals evaluate candidates in two separate stages:
+   * **Stage 1 (Hard Portal Filter):** A strict database filter (Degree, CGPA, Backlogs, Passing Year). If you don't match, you are auto-filtered out before any human sees your resume.
+   * **Stage 2 (Resume Screening / ATS):** Matching your resume projects and keywords to what the job actually asks for.
+
+I built **Noticewise** as a local, private companion to give students immediate clarity: *"Can I apply on the portal without getting auto-rejected?"* and *"Does my resume actually cover the keywords this company wants?"*
+
+---
+
+## ⚙️ How It Works
 
 ```text
-[ Browser Client (HTML5 / CSS3 / Vanilla JS) ]
-                      │
-                      ▼ (HTTP REST / JSON / Multipart)
-[ ApiController (@RestController) ]
-  ├── POST /api/notices/analyze          (PDFBox text extraction)
-  ├── POST /api/notices/analyze-text     (Regex pattern parsing)
-  ├── POST /api/resume/upload            (PDF resume extraction)
-  ├── POST /api/evaluate                 (Eligibility rule evaluation)
-  └── GET/DELETE /api/history            (Relational drive history)
-                      │
-                      ▼
-[ Service Layer ]
-  ├── NoticeAnalysisService   ──> Extracts metadata (Degree, CGPA, Backlogs, Skills)
-  ├── ResumeAnalysisService   ──> Extracts student profile & project keywords
-  ├── EligibilityService      ──> Two-tier eligibility verification engine
-  ├── ResumeMatchService      ──> ATS scoring & stack shift alerts
-  └── PlacementHistoryService ──> Database transaction management
-                      │
-                      ▼
-[ Persistence Layer (Spring Data JPA + H2 Database) ]
-  ├── StudentProfileEntity
-  ├── JobNoticeEntity
-  └── EvaluationRecordEntity  (@ManyToOne relation)
+               ┌────────────────────────┐
+               │ Placement Notice / JD  │
+               │ (PDF or Pasted Text)   │
+               └───────────┬────────────┘
+                           │ Apache PDFBox + Custom Regex
+                           ▼
+               ┌────────────────────────┐
+               │ Parsed Notice Criteria │
+               │ (Role, Degrees, Cutoff)│
+               └───────────┬────────────┘
+                           │
+      ┌────────────────────┴────────────────────┐
+      ▼                                         ▼
+[ Stage 1: Hard Filter Engine ]       [ Stage 2: ATS Keyword Matcher ]
+- Degree match (MCA, B.Tech, BE, etc.) - Resume PDF text extraction
+- Passing Year (e.g. 2026 / 2027)      - JD technical keywords match %
+- Minimum CGPA or Percentage           - Missing skill gaps checklist
+- Active Backlog limit                 - Domain shift alerts (e.g. AI vs Web)
+      │                                         │
+      └────────────────────┬────────────────────┘
+                           │
+                           ▼
+               ┌────────────────────────┐
+               │ Relational Persistence │
+               │ (Spring Data JPA + H2) │
+               │  Records Drive History │
+               └────────────────────────┘
 ```
 
 ---
 
-## 🛠️ Technology Stack
+## 🛠️ Real Engineering Challenges I Solved
 
-* **Backend:** Java 17, Spring Boot 3.4.3
-* **Persistence & ORM:** Spring Data JPA, Hibernate, H2 Embedded Database
-* **Document Processing:** Apache PDFBox 3.0.4
-* **Frontend:** Vanilla JavaScript (ES6+), Modern CSS3 (CSS Variables, Flexbox/Grid), Semantic HTML5
-* **Build & Dependency Management:** Apache Maven 3.9
+Rather than wrapping an external AI API, I chose to implement the parsing and evaluation using core Java, regular expressions, and Apache PDFBox. Here are the specific edge cases I had to solve:
+
+### 1. Handling Messy Text Formats & False Positives
+* **The "BE" Verb Bug:** When parsing degree acronyms like `BE`, a standard case-insensitive regex `(?i)\bBE\b` erroneously matched the common English verb *"there will **be** a conversion"*. I refactored the pattern to enforce uppercase boundary matching for `BE` while keeping others flexible (`B.Tech`, `BTech`, `MCA`).
+* **Direct CGPA vs Percentage:** In India, colleges use both 10-point CGPA scales (e.g., `7.5 CGPA`) and percentage scales (e.g., `65%`). The parser detects the metric type directly so an 8.0 CGPA requirement is evaluated as 8.0 on a 10.0 scale, without arbitrary conversion errors.
+
+### 2. Separating Manual Eligibility from Resume Upload
+* In our 1st year of MCA, students have not yet received their final MCA CGPA on their resumes (they only list past BCA marks), and nobody lists active backlogs on a resume.
+* If a system auto-fills CGPA or backlogs from an uploaded resume PDF, it creates false rejections. I decoupled the architecture:
+  * **Manual Form:** Confirms official portal eligibility (Degree, Batch, current CGPA, Backlogs).
+  * **Resume PDF:** Used strictly for ATS skill extraction, tech stack alignment, and shortlist likelihood.
+
+### 3. Handling Open / Missing Criteria
+* In many tech company listings on Superset, employers only list skills and responsibilities without specifying a CGPA cutoff or backlog rule.
+* In my rule engine, omitted criteria default to **PASS (Open Criteria)** instead of failing or throwing an error, allowing students to proceed smoothly to the ATS resume screening stage.
+
+### 4. Technical Stack Shift Detection
+* If a company is hiring for an AI/ML specialized opening (PyTorch, TensorFlow, Python), but the student's resume only lists React, HTML, and CSS, the system warns the student with a **Domain Shift Alert** to adjust their resume projects before submitting.
 
 ---
 
-## 🚀 Getting Started
+## 🗄️ Database Design
+
+I used **Spring Data JPA** with an embedded **H2 file-based database** (`./.tools/data/noticewisedb`) so drive evaluations persist across sessions without requiring a heavy external database setup.
+
+* **`StudentProfileEntity`:** Persists degree, graduation year, percentage, skills, and cached resume raw text.
+* **`JobNoticeEntity`:** Stores parsed company requirements (company name, role title, cutoffs, skills). Uses `TEXT` column definitions to prevent truncation on lengthy JDs.
+* **`EvaluationRecordEntity`:** Relational entity with a `@ManyToOne` relationship linking the student and notice, recording the status (`MATCHED`, `NEEDS_REVIEW`, `NOT_MATCHED`), summary, timestamp, and skill gaps.
+
+---
+
+## 🚀 Running the Project Locally
 
 ### Prerequisites
-* **Java 17 (JDK 17)** installed on your machine.
+* Java 17 (JDK 17)
 
-### Run Locally (Windows PowerShell)
-
-From the project root directory, run:
-
+### Steps (PowerShell)
 ```powershell
+# 1. Clone this repository
+git clone https://github.com/sathwik-g-dev/Placement_Notice_Analyser.git
+cd Placement_Notice_Analyser
+
+# 2. Run the local launcher
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\run.ps1
 ```
 
-The script automatically uses the project-local Maven distribution in `.tools` and starts the Spring Boot application on port `8080`.
-
-Open your browser and navigate to:
+Once started, open your browser at:
 ```text
 http://localhost:8080
 ```
 
-### Database Console (H2 Web UI)
-You can inspect the relational tables and records directly by visiting:
-* **URL:** `http://localhost:8080/h2-console`
-* **JDBC URL:** `jdbc:h2:file:./.tools/data/noticewisedb`
-* **User Name:** `sa`
-* **Password:** *(leave blank)*
+H2 Database Console is accessible at `http://localhost:8080/h2-console` with JDBC URL `jdbc:h2:file:./.tools/data/noticewisedb`.
 
 ---
 
-## 💡 Engineering Highlights (Interview Discussion Points)
+## 🎯 What I Learned Building This
 
-* **Why rule-based Regex over LLMs/Cloud APIs?**
-  * Instant performance with zero latency and zero API cost.
-  * 100% deterministic and private — student resumes and internal placement notices never leave the local environment.
-* **Why separate manual eligibility from resume parsing?**
-  * In college placements (e.g. 1st year MCA), resumes often do not contain current semester CGPA (only previous degree scores), and students do not write active backlogs on a resume. Separating portal hard gates from resume ATS screening avoids false rejections.
-* **Handling Open Criteria:**
-  * Many tech companies on Superset specify skills without hard CGPA cutoffs. The engine treats missing constraints as `PASS (Open Criteria)`, allowing students to proceed directly to ATS resume screening.
-
----
-
-## 📄 License
-This project is open-source and available under the [MIT License](LICENSE).
+* How enterprise Java applications structure clean boundaries between Controllers, Service layers, and Relational Repositories.
+* Extracting structured data from raw textual streams using Apache PDFBox and resilient regular expressions.
+* Building reactive, debounced frontend interfaces without heavy JavaScript frameworks.
+* Structuring business rules to handle real-world campus recruitment edge cases.
