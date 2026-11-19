@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f6f2">
+  <title>Noticewise — Placement Notice Analyzer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css?v=12">
+  <script>
+    (function() {
+      const theme = localStorage.getItem('noticewise_theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="Noticewise home"><span class="brand-mark">n.</span><span>noticewise</span></a>
+    <div style="display: flex; align-items: center; gap: 14px;">
+      <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle theme">🌙 Dark</button>
+      <span class="top-note">A student-built placement companion</span>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="eyebrow-dot"></span> MAKE THE FINE PRINT CLEAR</div>
+        <h1>Know what a role<br><em>is really asking for.</em></h1>
+        <p>Drop in a placement notice, check the extracted details, and see how your profile lines up. You stay in control of every decision.</p>
+      </div>
+      <div class="hero-hud" aria-hidden="true">
+        <div class="hud-header">
+          <span class="hud-live-dot"></span>
+          <span class="hud-title">PLACEMENT COPILOT</span>
+          <span class="hud-badge">PRO</span>
+        </div>
+        <div class="hud-metric">
+          <div class="hud-circle-wrap">
+            <svg viewBox="0 0 36 36" class="circular-chart">
+              <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+              <path class="circle" stroke-dasharray="88, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+              <text x="18" y="20.35" class="percentage">88%</text>
+            </svg>
+          </div>
+          <div class="hud-info">
+            <strong>ATS Readiness</strong>
+            <span>Resume & JD Aligned</span>
+          </div>
+        </div>
+        <div class="hud-tags">
+          <span class="hud-tag pass">✓ Hard Filters: Pass</span>
+          <span class="hud-tag active">📄 Resume Synced</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="notice-strip"><span class="strip-icon">i</span><span>This is a preparation aid, not an official eligibility result or a hiring decision. Always follow the company and placement office instructions.</span></div>
+
+    <section class="workspace">
+      <div class="section-heading">
+        <div><div class="step-label">YOUR WORKSPACE</div><h2>Start with the notice</h2></div>
+        <span class="quiet-tag">No account needed</span>
+      </div>
+
+      <div class="grid">
+        <section class="card notice-card">
+          <div class="card-heading"><span class="number">01</span><div><h3>Read the opportunity</h3><p>Upload a notice, paste a Superset listing, or enter details yourself.</p></div></div>
+          <label class="dropzone" id="dropzone" for="noticeFile">
+            <input id="noticeFile" type="file" accept="application/pdf,.pdf" hidden>
+            <span class="upload-icon" aria-hidden="true">↑</span>
+            <strong>Choose a placement notice</strong>
+            <span class="muted">PDF up to 5 MB · text-based PDFs work best</span>
+            <span id="fileName" class="file-name" aria-live="polite"></span>
+          </label>
+          <div class="or-line"><span>OR PASTE DETAILS FROM SUPERSET</span></div>
+          <div class="field paste-field"><label for="noticeText">Job details from Superset <span>copy the visible title and requirements</span></label><textarea id="noticeText" rows="5" placeholder="Paste the job title, eligibility rules, and skills from the listing here..."></textarea></div>
+          <button id="analyzePastedText" class="secondary-button" type="button">Analyze pasted details</button>
+          <div class="or-line"><span>OR ENTER THE DETAILS MANUALLY</span></div>
+          <div id="noticeStatus" class="status-message" aria-live="polite"></div>
+          <form id="requirementsForm" class="form-stack">
+            <div class="field"><label for="roleTitle">Role title</label><input id="roleTitle" type="text" placeholder="e.g. Graduate Software Engineer"></div>
+            <div class="field"><label for="degrees">Eligible degrees <span>comma separated</span></label><input id="degrees" type="text" placeholder="e.g. MCA, B.Tech"></div>
+            <div class="field-row">
+              <div class="field"><label for="gradYear">Passing year</label><input id="gradYear" type="number" min="2000" max="2100" placeholder="2026"></div>
+              <div class="field"><label for="minPercent">Minimum cutoff <span>% or CGPA</span></label><input id="minPercent" type="number" min="0" max="100" step="0.01" placeholder="e.g. 65 or 8.0"></div>
+            </div>
+            <div class="field"><label for="maxBacklogs">Maximum active backlogs</label><input id="maxBacklogs" type="number" min="0" max="99" placeholder="0"></div>
+            <div class="field"><label for="roleSkills">Skills mentioned <span>comma separated · for preparation only</span></label><input id="roleSkills" type="text" placeholder="e.g. Java, SQL, Spring Boot"></div>
+          <div class="action-row"><div><button id="clearNotice" class="text-button" type="button">Clear fields</button><button id="loadExample" class="text-button example-button" type="button">Load example</button></div><span id="noticeHint" class="hint">Check extracted values before continuing.</span></div>
+          </form>
+        </section>
+
+        <section class="card profile-card">
+          <div class="card-heading"><span class="number number-gold">02</span><div><h3>Add your profile</h3><p>Upload your resume for ATS scoring & enter your official criteria.</p></div></div>
+          
+          <div id="savedResumeWidget" style="display: none; align-items: center; justify-content: space-between; padding: 11px 14px; background: var(--paper); border: 1px solid var(--green); border-radius: 8px; margin-bottom: 12px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <span style="font-size: 18px;">📄</span>
+              <div>
+                <div style="display: flex; align-items: center; gap: 7px;">
+                  <strong id="savedResumeTitle" style="font-size: 11px; color: var(--ink);">resume.pdf</strong>
+                  <span class="check-pill pill-pass" style="font-size: 8px; padding: 2px 7px;">ACTIVE</span>
+                </div>
+                <span style="font-size: 9px; color: var(--muted);">Auto-selected for ATS Keyword Match & Shortlist Prediction</span>
+              </div>
+            </div>
+            <button id="replaceResumeBtn" class="text-button" type="button" style="color: var(--muted); font-size: 10px; cursor: pointer;">Replace</button>
+          </div>
+
+          <label class="dropzone" id="resumeDropzone" for="resumeFile" style="min-height: 85px; margin-bottom: 12px;">
+            <input id="resumeFile" type="file" accept="application/pdf,.pdf" hidden>
+            <span class="upload-icon" aria-hidden="true" style="width: 22px; height: 22px; font-size: 13px;">📄</span>
+            <strong style="font-size: 11px;">Upload your Resume (PDF)</strong>
+            <span class="muted">Used exclusively for ATS Keyword Match & Shortlist Prediction</span>
+            <span id="resumeFileName" class="file-name" aria-live="polite"></span>
+          </label>
+          <div class="or-line" style="margin: 8px 0 12px;"><span>ENTER OFFICIAL ELIGIBILITY MANUALLY</span></div>
+          <form id="profileForm" class="form-stack">
+            <div class="field"><label for="studentDegree">Your degree</label><input id="studentDegree" type="text" placeholder="e.g. MCA"></div>
+            <div class="field"><label for="studentYear">Your passing year</label><input id="studentYear" type="number" min="2000" max="2100" placeholder="2026"></div>
+            <div class="field"><label for="studentPercent">Your percentage or CGPA</label><input id="studentPercent" type="number" min="0" max="100" step="0.01" placeholder="e.g. 70.49 or 8.2"></div>
+            <div class="field"><label for="studentBacklogs">Your active backlogs</label><input id="studentBacklogs" type="number" min="0" max="99" placeholder="0"></div>
+            <div class="field"><label for="studentSkills">Your skills <span>comma separated</span></label><textarea id="studentSkills" rows="4" placeholder="Java, SQL, Git"></textarea></div>
+            <button class="primary-button" type="submit">Compare my profile <span aria-hidden="true">↗</span></button>
+            <div class="action-row" style="margin-top: 2px;">
+              <button id="clearProfile" class="text-button" type="button">Clear saved profile</button>
+              <span id="profileSavedHint" class="hint">Saved on this browser</span>
+            </div>
+            <p class="privacy-note"><span class="lock-icon">⌑</span> Your details are saved locally in your browser and not stored on any server.</p>
+          </form>
+        </section>
+      </div>
+
+      <section id="resultPanel" class="result-panel" hidden aria-live="polite">
+        <div class="result-top">
+          <div>
+            <div class="step-label">YOUR COMPARISON</div>
+            <h2 id="resultTitle">Here’s what matched</h2>
+            <div id="resultTargetRole" style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--green); margin: 3px 0 8px; padding: 3px 10px; background: rgba(30, 168, 110, 0.12); border-radius: 6px; border: 1px solid rgba(30, 168, 110, 0.25);">
+              <span>🏢</span><span id="targetRoleName">Placement Drive</span>
+            </div>
+            <p id="resultSummary"></p>
+          </div>
+          <span id="resultBadge" class="result-badge"></span>
+        </div>
+        <div class="result-columns"><div><h3>Eligibility checks</h3><div id="checksList" class="checks-list"></div></div><div><h3>Skills to explore</h3><div id="gapsList" class="gaps-list"></div><p class="skills-caveat">Skill mentions are for preparation. A listed skill is not treated as an official eligibility rule.</p></div></div>
+        
+        <div id="resumeAuditSection" class="review-notes" style="margin-top: 18px; border-left: 4px solid var(--green);" hidden>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <div>
+              <span class="step-label" style="font-size: 9px; letter-spacing: 1px;">ATS RESUME AUDIT & SHORTLIST PREDICTOR</span>
+              <h3 style="margin: 2px 0 0; font-size: 15px; color: var(--ink);">Shortlist Probability</h3>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span id="atsScoreBadge" class="result-badge" style="background: var(--paper); border: 1px solid var(--line); font-size: 10px;">--% ATS MATCH</span>
+              <span id="shortlistBadge" class="result-badge">--</span>
+            </div>
+          </div>
+          <p id="shortlistRationale" style="font-size: 11px; margin: 0 0 10px; line-height: 1.5; color: var(--ink);"></p>
+          <div id="stackAlertsList" style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px;"></div>
+          <div id="actionItemsList" style="display: flex; flex-direction: column; gap: 4px;"></div>
+        </div>
+
+        <div id="reviewNotes" class="review-notes" hidden></div>
+        <p class="disclaimer">Confirm unclear requirements with your placement office or the employer. This tool can miss or misread details in a notice.</p>
+      </section>
+      <section id="historyPanel" class="result-panel" style="margin-top: 24px;">
+        <div class="result-top">
+          <div>
+            <div class="step-label">YOUR PLACEMENT RECORD</div>
+            <h2>Placement Drive History</h2>
+            <p>Saved company evaluations stored in your local database.</p>
+          </div>
+          <button id="clearHistoryBtn" class="text-button" type="button" style="color: var(--muted); cursor: pointer;">Clear history</button>
+        </div>
+        <div id="historyList" class="checks-list" style="margin-top: 16px;">
+          <p class="muted">No placement drives analyzed yet. Test a notice above to record your history.</p>
+        </div>
+      </section>
+
+      <footer class="footer"><span>Made for the part between “job posted” and “I understand it.”</span><span>Noticewise <span class="footer-dot">●</span> v1</span></footer>
+    </section>
+  </main>
+  <script src="/app.js?v=12"></script>
+</body>
+</html>
