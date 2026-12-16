@@ -452,7 +452,7 @@ function displayResult(result, requirements) {
       const row = document.createElement('div');
       row.style.marginBottom = '6px';
       row.style.fontSize = '12px';
-      row.style.color = 'var(--danger)';
+      row.style.color = 'var(--red)';
       row.textContent = `• ${fail.requirement}: ${fail.detail}`;
       rejectionList.appendChild(row);
     });

@@ -1,17 +1,10 @@
 services:
   - type: web
     name: placement-notice-analyzer
-    env: java
-    plan: free
+    runtime: docker
     region: oregon
-    buildCommand: "mvn clean package -DskipTests"
-    startCommand: "java -jar target/placement-notice-analyzer-1.0.0.jar"
     envVars:
       - key: JAVA_VERSION
         value: 17
       - key: SERVER_PORT
         value: 10000
-    disk:
-      name: app-data
-      mountPath: /opt/render/project/src/.tools/data
-      sizeGB: 1

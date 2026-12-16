@@ -122,8 +122,8 @@
           <form id="profileForm" class="form-stack">
             <div class="field"><label for="studentDegree">Your degree</label><input id="studentDegree" type="text" placeholder="e.g. MCA"></div>
             <div class="field"><label for="studentYear">Your passing year</label><input id="studentYear" type="number" min="2000" max="2100" placeholder="2026"></div>
-            <div class="field"><label for="studentPercent">Your percentage or CGPA</label><input id="studentPercent" type="number" min="0" max="100" step="0.01" placeholder="e.g. 70.49 or 8.2"></div>
-            <div class="field"><label for="studentBacklogs">Your active backlogs</label><input id="studentBacklogs" type="number" min="0" max="99" placeholder="0"></div>
+            <div class="field"><label for="studentPercent">Your percentage or CGPA <span class="required">*</span></label><input id="studentPercent" type="number" min="0" max="100" step="0.01" placeholder="e.g. 70.49 or 8.2" required></div>
+            <div class="field"><label for="studentBacklogs">Your active backlogs <span class="required">*</span></label><input id="studentBacklogs" type="number" min="0" max="99" placeholder="0" required></div>
             <div class="field"><label for="studentSkills">Your skills <span>comma separated</span></label><textarea id="studentSkills" rows="4" placeholder="Java, SQL, Git"></textarea></div>
             <button class="primary-button" type="submit">Compare my profile <span aria-hidden="true">↗</span></button>
             <div class="action-row" style="margin-top: 2px;">
