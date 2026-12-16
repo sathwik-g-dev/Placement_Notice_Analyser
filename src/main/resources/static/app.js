@@ -36,7 +36,9 @@ function splitList(value) {
 
 function numericValue(id) {
   const value = byId(id).value.trim();
-  return value === '' ? null : Number(value);
+  if (value === '') return null;
+  const num = Number(value);
+  return Number.isFinite(num) ? num : null;
 }
 
 function showMessage(message, kind = '') {
@@ -108,14 +110,23 @@ if (resumeInput) {
 
       updateResumeUI(file.name);
 
-      // Do NOT overwrite manual eligibility fields (Degree, CGPA, Year, Backlogs)!
-      // Only suggest skills if the student's skills field is completely empty
+      // Auto-fill profile fields from the parsed resume (only if the field is empty,
+      // so we never overwrite something the student already typed).
+      if (!byId('studentDegree').value.trim() && data.degree) {
+        byId('studentDegree').value = data.degree;
+      }
+      if (!byId('studentYear').value.trim() && data.graduationYear) {
+        byId('studentYear').value = data.graduationYear;
+      }
+      // Percentage/CGPA is intentionally NOT auto-filled from the resume.
+      // Resumes often list multiple degrees (e.g. BCA + MCA) with different scores,
+      // so we never guess — the student enters it manually to avoid wrong values.
       if (!byId('studentSkills').value.trim() && data.skills && data.skills.length) {
         byId('studentSkills').value = data.skills.join(', ');
       }
 
       saveStudentProfile();
-      showMessage(`Resume "${file.name}" attached! It will be used strictly for ATS Shortlist Prediction and Keyword Analysis. Your manual eligibility fields above remain untouched.`, 'success');
+      showMessage(`Resume "${file.name}" uploaded! Degree, year, and skills were filled in from your resume. Please enter your percentage/CGPA manually to ensure accuracy.`, 'success');
     } catch (err) {
       showMessage(err.message, 'error');
     }
@@ -362,10 +373,8 @@ function loadSavedStudentProfile() {
     const profile = JSON.parse(saved);
     if (profile.degree) byId('studentDegree').value = profile.degree;
     if (profile.graduationYear) byId('studentYear').value = profile.graduationYear;
-    if (profile.percentage) byId('studentPercent').value = profile.percentage;
-    if (profile.activeBacklogs !== undefined && profile.activeBacklogs !== '') {
-      byId('studentBacklogs').value = profile.activeBacklogs;
-    }
+    // Percentage/CGPA and Active Backlogs are intentionally NOT restored from saved profile.
+    // They must be entered manually every time to ensure accuracy for interview purposes.
     if (profile.skills) byId('studentSkills').value = profile.skills;
   } catch (error) {
     console.error('Could not load saved profile from localStorage', error);
@@ -429,6 +438,24 @@ function displayResult(result, requirements) {
     notePanel.appendChild(list);
     notePanel.hidden = false;
   } else notePanel.hidden = true;
+
+  const rejectionList = byId('rejectionList');
+  const rejectionSection = byId('rejectionReasons');
+  rejectionList.replaceChildren();
+  const failures = result.checks.filter(c => c.status === 'FAIL');
+  if (failures.length) {
+    failures.forEach((fail) => {
+      const row = document.createElement('div');
+      row.style.marginBottom = '6px';
+      row.style.fontSize = '12px';
+      row.style.color = 'var(--danger)';
+      row.textContent = `• ${fail.requirement}: ${fail.detail}`;
+      rejectionList.appendChild(row);
+    });
+    rejectionSection.hidden = false;
+  } else {
+    rejectionSection.hidden = true;
+  }
 
   const auditSection = byId('resumeAuditSection');
   if (result.audit && auditSection) {
@@ -508,6 +535,16 @@ byId('profileForm').addEventListener('submit', async (event) => {
   }
   const requirements = getRequirements();
   const profile = getProfile();
+
+  // CGPA/percentage and active backlogs must be entered manually — never auto-guessed from resume.
+  // If either is empty, block comparison so the student provides accurate values.
+  if (profile.percentage == null || profile.activeBacklogs == null) {
+    showMessage('Please enter your Percentage/CGPA and Active Backlogs manually before comparing.', 'error');
+    if (profile.percentage == null) byId('studentPercent').focus();
+    else byId('studentBacklogs').focus();
+    return;
+  }
+
   saveStudentProfile();
   if (!requirements.degrees.length && requirements.graduationYear == null && requirements.minimumPercentage == null && requirements.maximumActiveBacklogs == null && !requirements.roleSkills.length && !requirements.roleTitle) {
     showMessage('Add or paste job details (role, skills, or eligibility rules) before comparing.', 'error');

@@ -104,7 +104,8 @@ public class ApiController {
             if (!parsed.email().isBlank()) student.setEmail(parsed.email());
             if (!parsed.degree().isBlank()) student.setDegree(parsed.degree());
             if (parsed.graduationYear() != null) student.setGraduationYear(parsed.graduationYear());
-            if (parsed.score() != null) student.setPercentage(parsed.score());
+            // Intentionally do NOT auto-populate student.setPercentage(parsed.score()) from the resume parse
+            // to avoid ambiguity or incorrect historical scores (e.g. past BCA vs current MCA scores).
             if (!parsed.skills().isEmpty()) student.setSkills(String.join(", ", parsed.skills()));
             student.setResumeText(parsed.rawText());
             student.setResumeFileName(name);

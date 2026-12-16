@@ -790,6 +790,19 @@ h1 em {
   line-height: 1.6;
 }
 
+.rejection-reasons {
+  padding: 12px 14px;
+  background: var(--red-soft);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  margin-top: 12px;
+}
+
+.rejection-list {
+  display: flex;
+  flex-direction: column;
+}
+
 .review-notes strong {
   display: block;
   margin-bottom: 4px;
