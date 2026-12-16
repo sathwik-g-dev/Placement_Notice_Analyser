@@ -118,15 +118,19 @@ if (resumeInput) {
       if (!byId('studentYear').value.trim() && data.graduationYear) {
         byId('studentYear').value = data.graduationYear;
       }
-      // Percentage/CGPA is intentionally NOT auto-filled from the resume.
+      // Percentage/CGPA and Active Backlogs are intentionally NOT auto-filled from the resume.
       // Resumes often list multiple degrees (e.g. BCA + MCA) with different scores,
-      // so we never guess — the student enters it manually to avoid wrong values.
+      // so we never guess — the student enters both manually to avoid wrong values.
+      // Explicitly clear them on every resume upload so stale values never persist.
+      byId('studentPercent').value = '';
+      byId('studentBacklogs').value = '';
+
       if (!byId('studentSkills').value.trim() && data.skills && data.skills.length) {
         byId('studentSkills').value = data.skills.join(', ');
       }
 
       saveStudentProfile();
-      showMessage(`Resume "${file.name}" uploaded! Degree, year, and skills were filled in from your resume. Please enter your percentage/CGPA manually to ensure accuracy.`, 'success');
+      showMessage(`Resume "${file.name}" uploaded! Degree, year, and skills were filled in from your resume. Please enter your percentage/CGPA and active backlogs manually before comparing.`, 'success');
     } catch (err) {
       showMessage(err.message, 'error');
     }
